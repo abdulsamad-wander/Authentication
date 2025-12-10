@@ -64,7 +64,7 @@ export default function Login() {
           Login
         </h2>
         <p className="text-sm mb-2 font-sans text-center">
-          Login into your account to get started with noteapp
+          Login into your account to get started with Kartique
         </p>
         
         <div className="mb-2 flex flex-col">

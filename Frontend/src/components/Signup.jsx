@@ -61,7 +61,7 @@ export default function Signup() {
           Sign Up
         </h2>
         <p className="text-sm mb-2 font-sans text-center">
-          Create your account to get started with noteapp
+          Create your account to get started with Kartique
         </p>
         <div className="mb-2 flex flex-col">
           <label className="block mb-1 font-semibold" htmlFor="">

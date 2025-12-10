@@ -1,5 +1,5 @@
 import express from "express";
-import { changePass, forgetPass, loginUser, logoutUser, registerUser, verification, verifyOTP } from "../controllers/userController.js";
+import { changePass, forgetPass, loginUser, logoutUser, onBoard, registerUser, verification, verifyOTP } from "../controllers/userController.js";
 import { isAuthenticated } from "../middleware/isAuthenticated.js";
 import { userSchema, validator } from "../validator/validator.js";
 
@@ -11,5 +11,6 @@ router.post("/logout", isAuthenticated, logoutUser);
 router.post("/forgetPass", forgetPass);
 router.post("/verifyOtp/:email", verifyOTP);
 router.post("/changePass/:email", changePass);
+router.post("/onboard",isAuthenticated, onBoard);
 
 export default router;

@@ -4,6 +4,7 @@ import { verifyEmail } from "../verifyEmail/verifyEmail.js";
 import jwt from "jsonwebtoken";
 import { Session } from "../models/sessionModel.js";
 import { sendOtpMail } from "../verifyEmail/sendOtpMail.js";
+import { upsertStreamUser } from "../mongo/stream.js";
 
 export const registerUser = async (req, res) => {
   try {
@@ -21,14 +22,33 @@ export const registerUser = async (req, res) => {
         message: "User already exists",
       });
     }
+    const idx = Math.floor(Math.random() * 100) + 1;
+    const randomAvatar = `https://avatar.iran.liara.run/public/${idx}.png`;
     const hashPassword = await bcrypt.hash(password, 10);
     const newUser = await User.create({
       username,
       email,
       password: hashPassword,
+      profilePic: randomAvatar,
     });
+    try {
+      await upsertStreamUser({
+        id: newUser._id.toString(),
+        name: newUser.username,
+        image: newUser.profilePic || "",
+      });
+      console.log(`Stream user created for ${newUser.username}`);
+    } catch (error) {
+      console.log("Error creating stream", error);
+    }
     const token = jwt.sign({ id: newUser._id }, process.env.SECRET_KEY, {
       expiresIn: "10m",
+    });
+    res.cookie("jwt", token, {
+      maxAge: 10 * 24 * 60 * 60 * 1000,
+      httpOnly: true, //prevent from XSS attack
+      sameSites: "Strict", // prevent from CRSF attack
+      secure: process.env.NODE_ENV === "production" ? true : false,
     });
     verifyEmail(token, email);
     newUser.token = token;
@@ -248,11 +268,10 @@ export const verifyOTP = async (req, res) => {
     user.optExpiry = null;
     await user.save();
 
-
     return res.status(200).json({
-        success: true,
-        message: "OTP verified successfully",
-      });
+      success: true,
+      message: "OTP verified successfully",
+    });
   } catch (error) {
     return res.status(500).json({
       success: false,
@@ -261,42 +280,87 @@ export const verifyOTP = async (req, res) => {
   }
 };
 
-export const changePass = async (req, res)=>{
-    const { newPassword, confirmPassword } = req.body;
-    const email = req.params.email;
-    if(!newPassword || !confirmPassword){
-        return res.status(400).json({
-            success : false,
-            message : "Password is required"
-        })
+export const changePass = async (req, res) => {
+  const { newPassword, confirmPassword } = req.body;
+  const email = req.params.email;
+  if (!newPassword || !confirmPassword) {
+    return res.status(400).json({
+      success: false,
+      message: "Password is required",
+    });
+  }
+  if (newPassword !== confirmPassword) {
+    return res.status(400).json({
+      success: false,
+      message: "Password don't match",
+    });
+  }
+  try {
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
     }
-    if(newPassword !== confirmPassword){
-        return res.status(400).json({
-            success : false,
-            message : "Password don't match"
-        })
-    }
-    try {
-        const user = await User.findOne({email});
-        if(!user){
-            return res.status(404).json({
-                success : false,
-                message : "User not found"
-            })
-        }
-        const hashPassword = await bcrypt.hash(newPassword, 10);
-        user.password = hashPassword;
-        await user.save();
+    const hashPassword = await bcrypt.hash(newPassword, 10);
+    user.password = hashPassword;
+    await user.save();
 
-        return res.status(200).json({
-            success : true,
-            message : "Password Changed successfully"
-        })
+    return res.status(200).json({
+      success: true,
+      message: "Password Changed successfully",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+//boarding
+export const onBoard = async (req, res) => {
+  try {
+    const userId = req.userId; // Correct userId from middleware
 
-    } catch (error) {
-        return res.status(500).json({
-            success : false,
-            message : error.message
-        })
+    const { username, bio, havingSkills, learningSkills } = req.body;
+
+    if (!username || !bio || !havingSkills || !learningSkills) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required",
+      });
     }
-}
+
+    const updateUser = await User.findByIdAndUpdate(
+      userId,
+      {
+        username,
+        bio,
+        havingSkills,
+        learningSkills,
+        isOnBoarded: true,
+      },
+      { new: true }
+    );
+
+    if (!updateUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "User onboarded successfully",
+      user: updateUser,
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};

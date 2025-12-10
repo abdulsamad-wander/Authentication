@@ -3,12 +3,12 @@ import mongoose from "mongoose";
 const userSchema = new mongoose.Schema({
     username : {
         type : String,
-        required : true,
+        required : true
     },
     email : {
         type : String,
         required : true,
-        unique : true
+        unique : true,
     },
     password : {
         type : String,
@@ -18,7 +18,7 @@ const userSchema = new mongoose.Schema({
         type : Boolean,
         default : false,
     },
-    isLogin : {
+    isLoggin : {
         type : Boolean,
         default : false,
     },
@@ -26,14 +26,36 @@ const userSchema = new mongoose.Schema({
         type : String,
         default : null
     },
-    otp : {
-        type : String,
-        default : null
-    },
-    optExpiry : {
+    otpExpiry : {
         type : Date,
         default : null
     },
-}, { timestamps : true });
+    bio : {
+        type : String,
+        default : ""
+    },
+    profilePic : {
+        type : String,
+        default : ""
+    },
+    havingSkill : {
+        type : String,
+        default : ""
+    },
+    learningSkill : {
+        type : String,
+        default : ""
+    },
+    isOnBoarded : {
+        type : Boolean,
+        default : false
+    },
+    friends : [
+        {
+            type : mongoose.Schema.Types.ObjectId,
+            ref : "User"
+        }
+    ]
+}, { timestamps : true});
 
 export const User = mongoose.model("User", userSchema);

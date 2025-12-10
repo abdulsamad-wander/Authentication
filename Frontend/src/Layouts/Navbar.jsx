@@ -68,7 +68,7 @@ const Navbar = () => {
           </div>
 
           <NavLink to="/" className="btn btn-ghost text-xl">
-            Note-App
+            Kartique
           </NavLink>
         </div>
 
